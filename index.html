@@ -41,6 +41,11 @@
 <div class="gm" onclick="pick('c4')"><span>🔴</span>Connect Four</div>
 <div class="gm" onclick="pick('bingo')"><span>🎯</span>Bingo</div>
 <div class="gm" onclick="pick('draw')"><span>🎨</span>Draw</div>
+<div class="gm" onclick="pick('dots')"><span>🔲</span>Dots and Boxes</div>
+<div class="gm" onclick="pick('memory')"><span>💞</span>Memory Match</div>
+<div class="gm" onclick="pick('tod')"><span>💋</span>Truth or Dare</div>
+<div class="gm" onclick="pick('know')"><span>💖</span>How Well Do You Know Me</div>
+<div class="gm" onclick="pick('wyr')"><span>🤔</span>Would You Rather</div>
 </div>
 </div>
 
@@ -87,7 +92,50 @@
 </div>
 </div>
 
+<div id="dots" class="s">
+<h1>Dots and Boxes</h1>
+<div class="st" id="dots-st"></div>
+<div id="dots-score" class="c"></div>
+<div id="dots-b"></div>
+<button onclick="rematch('dots')">Rematch</button>
+</div>
+
+<div id="memory" class="s">
+<h1>Memory Match</h1>
+<div class="st" id="mem-st"></div>
+<div id="mem-score" class="c"></div>
+<div id="mem-b"></div>
+<button onclick="rematch('memory')">Rematch</button>
+</div>
+
+<div id="tod" class="s">
+<h1>Truth or Dare</h1>
+<div class="st" id="tod-st"></div>
+<div class="q" id="tod-q"></div>
+<div class="row" id="tod-pick"><button onclick="TD.choose(0)">Truth</button><button onclick="TD.choose(1)">Dare</button></div>
+<button id="tod-done" onclick="TD.done()">Done, next turn</button>
+</div>
+
+<div id="know" class="s">
+<h1>How Well Do You Know Me</h1>
+<div class="st" id="know-st"></div>
+<div class="q" id="know-q"></div>
+<div class="ops" id="know-ops"></div>
+<div class="c" id="know-score"></div>
+<button id="know-next" onclick="G.know.next()">Next question</button>
+</div>
+
+<div id="wyr" class="s">
+<h1>Would You Rather</h1>
+<div class="st" id="wyr-st"></div>
+<div class="q" id="wyr-q"></div>
+<div class="ops" id="wyr-ops"></div>
+<div class="c" id="wyr-score"></div>
+<button id="wyr-next" onclick="G.wyr.next()">Next question</button>
+</div>
+
 <audio id="aud" autoplay playsinline></audio>
+<script src="questions.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -401,6 +401,227 @@ const D = G.draw = {
 function drawErase() { D.col = '#ffffff'; D.size = 4; D.init2(); }
 function drawClear(send) { D.clear(send); }
 
+/* ---------- Dots and Boxes ---------- */
+/* 'a' is the host (blue), 'b' is the joiner (pink). Finishing a box gives another turn. */
+const DB = G.dots = {
+  own: {}, turn: 'a', me: 'a', first: 'a',
+  init(starter, swap) {
+    this.me = isHost ? 'a' : 'b';
+    this.first = swap && this.first == 'a' ? 'b' : 'a';
+    this.turn = this.first;
+    this.own = {};
+    this.draw();
+  },
+  score(p) { return Object.keys(this.own).filter(k => Math.floor(k / 9) % 2 && k % 9 % 2 && this.own[k] == p).length; },
+  draw() {
+    const el = $('#dots-b');
+    el.innerHTML = '';
+    for (let k = 0; k < 81; k++) {
+      const r = Math.floor(k / 9) % 2, c = k % 9 % 2;
+      const d = document.createElement('div');
+      d.className = (!r && !c ? 'dot' : r && c ? 'box' : 'edge cell') + ' ' + (this.own[k] || '');
+      if (r && c && this.own[k]) d.textContent = '\u2665';
+      if (r != c) d.onclick = () => this.tap(k);
+      el.appendChild(d);
+    }
+    const mine = this.score(this.me), theirs = this.score(this.me == 'a' ? 'b' : 'a');
+    $('#dots-score').textContent = 'You (' + (this.me == 'a' ? 'blue' : 'pink') + ') ' + mine + '  Partner ' + theirs;
+    let s = this.turn == this.me ? 'Your turn' : "Partner's turn";
+    if (mine + theirs == 16) s = mine > theirs ? 'You win! \u{1F389}' : mine < theirs ? 'You lose' : "It's a draw";
+    $('#dots-st').textContent = s;
+  },
+  tap(k) {
+    if (this.turn != this.me || this.own[k]) return;
+    this.play(k, this.me);
+    tx({ t: 'dots', k });
+  },
+  play(k, who) {
+    this.own[k] = who;
+    let made = false;
+    for (let r = 1; r < 9; r += 2) for (let c = 1; c < 9; c += 2) {
+      const b = r * 9 + c;
+      if (!this.own[b] && [b - 9, b + 9, b - 1, b + 1].every(e => this.own[e])) { this.own[b] = who; made = true; }
+    }
+    if (!made) this.turn = who == 'a' ? 'b' : 'a';
+    this.draw();
+  },
+  on(m) { if (cur == 'dots' && !this.own[m.k]) this.play(m.k, this.me == 'a' ? 'b' : 'a'); }
+};
+
+/* ---------- Memory Match ---------- */
+/* The host shuffles the cards and sends them, so both phones have the same board. A match gives another turn. */
+const MM = G.memory = {
+  deck: [], open: [], done: {}, turn: 'a', me: 'a', first: 'a', timer: 0,
+  init(starter, swap) {
+    clearTimeout(this.timer);
+    this.me = isHost ? 'a' : 'b';
+    this.first = swap && this.first == 'a' ? 'b' : 'a';
+    this.turn = this.first;
+    this.open = [];
+    this.done = {};
+    this.deck = [];
+    if (isHost) {
+      /* 8 random pictures from a bigger set, so every game is different */
+      const pool = '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🐤 🦆 🦉 🐴 🦄 🐝 🦋 🐌 🐞 🐢 🐙 🐠 🌹 🌸 🌻 🌷 🌼 🌺 🍀 🌵 🌴 🍁 🌙 ⭐ 🌈 ☀️ ❄️ 🔥 🌊 ⚡ ☁️ 🌍 🍎 🍓 🍒 🍇 🍉 🍌 🍍 🥭 🍑 🥝 🍕 🍔 🍟 🌮 🍩 🍪 🎂 🍰 🧁 🍫 🍬 🍭 🍦 🍿 ☕ ❤️ 💍 💌 🎁 🎀 🎈 🧸 🔑 🎵 🎸 📷 ⌚ 👑 👓 🕯️ 💎 🚗 ✈️ 🚲 ⛵ 🏠 ⚽ 🎨 📚 🎲'.split(' ');
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      const d = pool.slice(0, 8).flatMap(x => [x, x]);
+      for (let i = 15; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [d[i], d[j]] = [d[j], d[i]]; }
+      this.deck = d;
+      tx({ t: 'memory', deck: d });
+    }
+    this.draw();
+  },
+  score(p) { return Object.values(this.done).filter(v => v == p).length / 2; },
+  draw() {
+    const el = $('#mem-b');
+    el.innerHTML = '';
+    this.deck.forEach((x, i) => {
+      const d = document.createElement('div');
+      const up = this.done[i] || this.open.includes(i);
+      d.className = 'card cell' + (this.done[i] ? ' done' : this.open.includes(i) ? ' open' : '');
+      d.textContent = up ? x : '';
+      d.onclick = () => this.tap(i);
+      el.appendChild(d);
+    });
+    const mine = this.score(this.me), theirs = this.score(this.me == 'a' ? 'b' : 'a');
+    $('#mem-score').textContent = 'Your pairs ' + mine + '  Partner ' + theirs;
+    let s = this.turn == this.me ? 'Your turn' : "Partner's turn";
+    if (mine + theirs == 8) s = mine > theirs ? 'You win! \u{1F389}' : mine < theirs ? 'You lose' : "It's a draw";
+    $('#mem-st').textContent = s;
+  },
+  tap(i) {
+    if (this.turn != this.me || this.open.length > 1 || this.open.includes(i) || this.done[i]) return;
+    tx({ t: 'memory', i });
+    this.flip(i);
+  },
+  flip(i) {
+    this.open.push(i);
+    if (this.open.length == 2) {
+      const [a, b] = this.open;
+      if (this.deck[a] == this.deck[b]) { this.done[a] = this.done[b] = this.turn; this.open = []; }
+      else this.timer = setTimeout(() => { this.open = []; this.turn = this.turn == 'a' ? 'b' : 'a'; this.draw(); }, 1100);
+    }
+    this.draw();
+  },
+  on(m) {
+    if (cur != 'memory') return;
+    if (m.deck) { this.deck = m.deck; this.draw(); }
+    else this.flip(m.i);
+  }
+};
+
+/* ---------- Truth or Dare ---------- */
+const TD = G.tod = {
+  turn: 'a', card: null, used: new Set(),
+  lists: [
+    ['What did you first notice about me?', 'What is your favourite memory of us?', 'When did you miss me the most?', 'What small thing do I do that you love?', 'What is one dream you want us to share?', 'What made you smile about me recently?'],
+    ['Sing one line of a song for me.', 'Give me three sweet compliments.', 'Say I love you in a funny voice.', 'Describe our perfect date in 30 seconds.', 'Do your best impression of me.', 'Send me a flying kiss with sound.']
+  ],
+  mine() { return this.turn == (isHost ? 'a' : 'b'); },
+  init() { this.turn = 'a'; this.card = null; this.draw(); },
+  draw() {
+    $('#tod-st').textContent = this.mine() ? 'Your turn' : "Partner's turn";
+    $('#tod-q').textContent = this.card || 'Truth or Dare?';
+    $('#tod-pick').style.display = this.mine() && !this.card ? '' : 'none';
+    $('#tod-done').style.display = this.mine() && this.card ? '' : 'none';
+  },
+  choose(k) {
+    const all = window.Q ? (k ? Q.dare : Q.truth) : this.lists[k];
+    let left = all.filter(x => !this.used.has(x));
+    if (!left.length) { all.forEach(x => this.used.delete(x)); left = all; }
+    this.card = left[Math.random() * left.length | 0];
+    this.used.add(this.card);
+    tx({ t: 'tod', card: this.card });
+    this.draw();
+  },
+  done() { tx({ t: 'tod', card: null }); this.pass(); },
+  pass() { this.turn = this.turn == 'a' ? 'b' : 'a'; this.card = null; this.draw(); },
+  on(m) {
+    if (cur != 'tod') return;
+    if (m.card) { this.used.add(m.card); this.card = m.card; this.draw(); }
+    else this.pass();
+  }
+};
+
+/* ---------- How Well Do You Know Me and Would You Rather ---------- */
+/* Both pick in secret, then both answers are shown. */
+/* Same random order on both phones, using the room code as the seed. New code, new order. */
+function mix(src) {
+  let s = 0;
+  for (const ch of (isHost ? peer.id : conn.peer)) s = (s * 31 + ch.charCodeAt(0)) % 233280;
+  const a = [...src];
+  for (let i = a.length - 1; i > 0; i--) {
+    s = (s * 9301 + 49297) % 233280;
+    const j = Math.floor(s / 233280 * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function quiz(id, list, know) {
+  return G[id] = {
+    n: 0, me: null, them: null, hits: 0, rounds: 0,
+    init() {
+      this.hits = 0; this.rounds = 0;
+      if (window.Q) list.splice(0, list.length, ...mix(Q[id]));
+      this.go(this.n);
+    },
+    go(n) { this.n = n; this.me = this.them = null; this.draw(); },
+    subject() { return (this.n % 2 == 0) == isHost; },
+    draw() {
+      const [q, ...ops] = list[this.n % list.length];
+      const both = this.me !== null && this.them !== null;
+      $('#' + id + '-q').textContent = q;
+      const box = $('#' + id + '-ops');
+      box.innerHTML = '';
+      ops.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.textContent = o + (both && this.them === i ? '  \u2665 partner' : '');
+        b.className = (this.me === i ? 'sel' : '') + (both && this.them === i ? ' ans' : '');
+        b.onclick = () => this.pick(i);
+        box.appendChild(b);
+      });
+      let s = !know ? 'Pick one' : this.subject() ? 'Answer about yourself' : "Guess your partner's answer";
+      if (this.me !== null) s = 'Waiting for partner...';
+      if (both) s = this.me === this.them ? (know ? 'Correct guess! \u{1F496}' : 'You both chose the same! \u{1F496}') : (know ? 'Not this time' : 'Different choices');
+      $('#' + id + '-st').textContent = s;
+      $('#' + id + '-score').textContent = (know ? 'Right guesses ' : 'Matches ') + this.hits + ' of ' + this.rounds;
+      $('#' + id + '-next').style.display = both ? '' : 'none';
+    },
+    pick(i) {
+      if (this.me !== null) return;
+      this.me = i;
+      tx({ t: id, n: this.n, i });
+      this.check();
+    },
+    check() {
+      if (this.me !== null && this.them !== null) { this.rounds++; if (this.me === this.them) this.hits++; }
+      this.draw();
+    },
+    next() { const n = this.n + 1; tx({ t: id, n, next: true }); this.go(n); },
+    on(m) {
+      if (cur != id) return;
+      if (m.next) this.go(m.n);
+      else if (m.n == this.n) { this.them = m.i; this.check(); }
+    }
+  };
+}
+quiz('know', [
+  ['Favourite way to spend a free day?', 'Sleeping in', 'Going out', 'Movies at home', 'Being with you'],
+  ['What cheers you up fastest?', 'Food', 'A hug', 'Music', 'A long call'],
+  ['Dream trip?', 'Mountains', 'Beach', 'Big city', 'Quiet village'],
+  ['Favourite treat?', 'Chocolate', 'Ice cream', 'Spicy snacks', 'Sweets'],
+  ['When upset, what do you want?', 'Space', 'Talking', 'A surprise', 'Just company'],
+  ['Best gift?', 'Flowers', 'A letter', 'Jewellery or a watch', 'Time together']
+], true);
+quiz('wyr', [
+  ['Would you rather...', 'Have a candlelight dinner', 'Take a long night drive'],
+  ['Would you rather...', 'Live by the sea', 'Live in the hills'],
+  ['Would you rather...', 'Get a love letter', 'Get a surprise visit'],
+  ['Would you rather...', 'Cook together', 'Dance together'],
+  ['Would you rather...', 'Relive our first talk', 'See us in ten years'],
+  ['Would you rather...', 'Watch the sunrise', 'Count the stars']
+], false);
+
 /* ---------- Back button ---------- */
 /* Pressing the phone's back button goes to the game menu on both devices instead of leaving the site. */
 function trap() { history.pushState({ g: 1 }, ''); }
@@ -422,7 +643,7 @@ function tone(notes, len = 0.12, type = 'sine') {
   notes.forEach((f, i) => {
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * len;
     /* each game has its own instrument and pitch */
-    const v = { ttt: ['square', 1], rps: ['sawtooth', 0.75], c4: ['triangle', 0.5], bingo: ['sine', 1.5], draw: ['sine', 2] }[cur] || [type, 1];
+    const v = { ttt: ['square', 1], rps: ['sawtooth', 0.75], c4: ['triangle', 0.5], bingo: ['sine', 1.5], draw: ['sine', 2], dots: ['square', 1.25], memory: ['triangle', 1.5], tod: ['sawtooth', 1], know: ['sine', 1.25], wyr: ['triangle', 1] }[cur] || [type, 1];
     o.type = v[0];
     o.frequency.value = f * v[1];
     g.gain.setValueAtTime(0.15, t);
