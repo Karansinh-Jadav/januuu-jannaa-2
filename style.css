@@ -1,6 +1,15 @@
 * {
     box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none
+}
+
+input {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default
 }
 
 html,
@@ -192,6 +201,62 @@ input {
 
 .grid3 .cell.win {
     background: #22c55e88
+}
+
+.grid3 .cell.X {
+    color: #38bdf8
+}
+
+.grid3 .cell.O {
+    color: #fb7185
+}
+
+.bl {
+    display: flex;
+    justify-content: center;
+    gap: 8px
+}
+
+.bl span {
+    width: 46px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 30px;
+    font-weight: 800;
+    background: #ffffff1a;
+    color: #ffffff55
+}
+
+.bl span.on {
+    color: #fff;
+    transform: scale(1.1)
+}
+
+.bl span.l0 {
+    background: #ef4444
+}
+
+.bl span.l1 {
+    background: #f59e0b
+}
+
+.bl span.l2 {
+    background: #22c55e
+}
+
+.bl span.l3 {
+    background: #3b82f6
+}
+
+.bl span.l4 {
+    background: #8b5cf6
+}
+
+.grid5 .cell.line {
+    background: #22c55e
 }
 
 #rps-btns button {
