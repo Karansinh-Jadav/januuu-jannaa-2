@@ -774,6 +774,96 @@ body:has(#memory.on) {
     border-color: #22c55e
 }
 
+#mem-b {
+    grid-template-columns: repeat(8, 1fr);
+    gap: 3px
+}
+
+#mem-b .card {
+    min-width: 0;
+    font-size: clamp(16px, 6vw, 28px);
+    border-radius: 7px;
+    border-width: 1px
+}
+
+/* new games */
+.bd {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    margin: 0 auto;
+    flex-shrink: 0
+}
+
+.bd .cell {
+    aspect-ratio: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    background: #ffffff1f;
+    font: 700 16px system-ui;
+    position: relative
+}
+
+#gomoku-b .a::after,
+#check-b .a::after,
+#gomoku-b .b::after,
+#check-b .b::after {
+    content: '';
+    width: 76%;
+    height: 76%;
+    border-radius: 50%;
+    background: #22e4ff
+}
+
+#gomoku-b .b::after,
+#check-b .b::after {
+    background: #ff5c8a
+}
+
+#check-b .cell {
+    border-radius: 0
+}
+
+#check-b .dk {
+    background: #0007
+}
+
+#check-b .sel {
+    background: #ffb020
+}
+
+#check-b .k::after {
+    content: '♛';
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #111
+}
+
+#snake-b .cell {
+    font-size: 10px;
+    flex-direction: column
+}
+
+#air-cv {
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+    touch-action: none;
+    border: 3px solid #e9c58b;
+    border-radius: 16px;
+    background: #06223a
+}
+
+#react-pad {
+    font-size: 80px;
+    min-height: 220px;
+    border-radius: 24px
+}
+
 /* question games */
 body:has(#tod.on) {
     background: linear-gradient(160deg, #3d0614, #9e1b32)
@@ -813,3 +903,65 @@ body:has(#wyr.on) {
 .ops button.ans {
     outline: 4px solid #22c55e
 }
+/* bingo strike lines */
+#bingo-b { position: relative }
+#bingo-b svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#bingo-b line { stroke: #fff; stroke-width: 1.5; stroke-linecap: round; opacity: .7 }
+#bingo-b line.new { stroke-dasharray: 120; animation: strike .5s ease-out }
+@keyframes strike { from { stroke-dashoffset: 120 } }
+.grid5 .cell.last { outline: 4px solid #22e4ff }
+
+/* completed bingo cells stay still */
+.grid5 .cell.line { animation: none }
+
+/* tic tac toe winning line */
+#ttt-b { position: relative }
+#ttt-b svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#ttt-b line { stroke: #fff; stroke-width: 1.5; stroke-linecap: round; opacity: .7 }
+#ttt-b line.new { stroke-dasharray: 120; animation: strike .5s ease-out }
+.grid3 .cell.win { animation: none }
+
+/* connect four: real falling discs and winning line */
+#c4-b { position: relative }
+#c4-b svg { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); pointer-events: none }
+#c4-b line { stroke: #fff; stroke-width: 1; stroke-linecap: round; opacity: .7 }
+#c4-b line.new { stroke-dasharray: 90; animation: strike .5s ease-out .4s both }
+.grid7 .cell.new { animation: fall .45s ease-in }
+@keyframes fall { from { transform: translateY(calc(var(--row) * -115%)) } 80% { transform: translateY(5%) } }
+
+/* snakes and ladders board */
+#snake-b { position: relative; gap: 0; border: 4px solid #e9c58b; border-radius: 10px; overflow: hidden }
+#snake-b .cell { border-radius: 0; color: #4a2b12; justify-content: flex-start }
+#snake-b .t0 { background: #ffe8a3 }
+#snake-b .t1 { background: #bfe3c0 }
+#snake-b .t2 { background: #ffd0c2 }
+#snake-b .t3 { background: #c7ddf5 }
+#snake-b svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .92 }
+.tk { position: absolute; width: 6.5%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 3px 5px #0009; transform: translate(-50%, -50%); transition: left .2s, top .2s }
+.tk.a { background: #1c7ed6 }
+.tk.b { background: #e03131 }
+
+/* realistic finish */
+.gm span { display: flex; height: 64px; align-items: center }
+.gm span img { width: 64px; height: 64px; filter: drop-shadow(0 6px 6px #0008) }
+#bar button i { vertical-align: middle }
+.grid5 .cell, .grid3 .cell, #dots-b .dot { box-shadow: inset 0 2px 0 #fff5, inset 0 -4px 6px #0004, 0 4px 8px #0005 }
+.grid7 .cell.r, .grid7 .cell.y { box-shadow: inset 0 0 0 4px #0002, inset 0 -5px 6px #0005, inset 0 4px 5px #fff7 }
+#gomoku-b .a::after, #gomoku-b .b::after, #check-b .a::after, #check-b .b::after { box-shadow: inset 0 -4px 5px #0006, inset 0 3px 4px #fff8, 0 3px 4px #0008 }
+.confetti { position: fixed; top: -30px; font-style: normal; font-size: 22px; pointer-events: none; z-index: 20; animation: confetti 2.4s ease-in forwards }
+@keyframes confetti { to { transform: translateY(110vh) rotate(540deg) } }
+
+/* snakes and ladders dice */
+#die { width: 64px; height: 64px; margin: 0 auto; flex-shrink: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 8px; border-radius: 14px; background: #fff; box-shadow: inset 0 -5px 8px #0003, 0 6px 12px #0007 }
+#die i { margin: 2px; border-radius: 50% }
+#die i.pip { background: #7a1030 }
+
+#lost { display: none; position: fixed; inset: 0; z-index: 30; background: #1c0713ee; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center }
+/* fit the two tall games on small phones */
+#snake, #ship { gap: 6px; padding-top: 0 }
+#snake h1, #ship h1 { display: none }
+#snake button, #ship button { padding: 9px; flex-shrink: 0 }
+#die { width: 48px; height: 48px; padding: 6px }
+#ship #ship-own { max-width: 120px !important }
+#ship #ship-b { max-width: min(100%, calc(100dvh - 350px)) }
+#snake #snake-b { max-width: min(100%, calc(100dvh - 270px)) }
