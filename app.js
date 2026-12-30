@@ -123,7 +123,7 @@ const T = G.ttt = {
     el.innerHTML = '';
     this.b.forEach((v, i) => {
       const d = document.createElement('div');
-      d.className = 'cell ' + v + (this.win.includes(i) ? ' win' : '');
+      d.className = 'cell ' + v + (v && i === this.newest ? ' new' : '') + (this.win.includes(i) ? ' win' : '');
       d.textContent = v;
       d.onclick = () => this.tap(i);
       el.appendChild(d);
@@ -140,6 +140,7 @@ const T = G.ttt = {
   },
   place(i, who) {
     this.b[i] = who;
+    this.newest = i;
     this.turn = who == 'X' ? 'O' : 'X';
     for (const l of this.lines) {
       if (this.b[l[0]] && this.b[l[0]] == this.b[l[1]] && this.b[l[0]] == this.b[l[2]]) { this.over = true; this.win = l; }
@@ -212,7 +213,7 @@ const C4 = G.c4 = {
     el.innerHTML = '';
     for (let i = 0; i < 42; i++) {
       const d = document.createElement('div');
-      d.className = 'cell ' + this.b[i] + (this.win.includes(i) ? ' win' : '');
+      d.className = 'cell ' + this.b[i] + (this.b[i] && i === this.newest ? ' new' : '') + (this.win.includes(i) ? ' win' : '');
       d.onclick = () => this.tap(i % 7);
       el.appendChild(d);
     }
@@ -231,6 +232,7 @@ const C4 = G.c4 = {
       const i = r * 7 + c;
       if (!this.b[i]) {
         this.b[i] = who;
+        this.newest = i;
         this.turn = who == 'r' ? 'y' : 'r';
         this.check(i, who);
         this.draw();
@@ -419,8 +421,10 @@ function tone(notes, len = 0.12, type = 'sine') {
   if (!ac || $('#aud').muted) return;
   notes.forEach((f, i) => {
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * len;
-    o.type = type;
-    o.frequency.value = f;
+    /* each game has its own instrument and pitch */
+    const v = { ttt: ['square', 1], rps: ['sawtooth', 0.75], c4: ['triangle', 0.5], bingo: ['sine', 1.5], draw: ['sine', 2] }[cur] || [type, 1];
+    o.type = v[0];
+    o.frequency.value = f * v[1];
     g.gain.setValueAtTime(0.15, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + len);
     o.connect(g).connect(ac.destination);
